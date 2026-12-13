@@ -1,5 +1,20 @@
-import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
-import { getDatabase, ref } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+import {
+  initializeApp,
+  getApps,
+  getApp
+} from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+
+import {
+  getDatabase,
+  ref
+} from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInAnonymously
+} from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC8xaZlj3hnMNYeppvbtxZFLqw4q-9ca9g",
@@ -15,28 +30,80 @@ const firebaseConfig = {
 export let app;
 export let db;
 export let connectedRef;
+export let auth;
 
-// ④ serverTimestamp用の参照 (Firebaseが実際に送信するサーバータイムスタンプのリテラル表現)
-export const serverTimestamp = { ".sv": "timestamp" };
+// Firebaseサーバータイムスタンプ
+export const serverTimestamp = {
+  ".sv": "timestamp"
+};
 
 try {
-  // ② initializeApp重複防止処理
+  // Firebase App初期化
   if (getApps().length === 0) {
-    // ① appをexportする
     app = initializeApp(firebaseConfig);
   } else {
     app = getApp();
   }
 
-  // ① dbを定義してexportする
+  // Realtime Database初期化
   db = getDatabase(app);
 
-  // ③ オンライン判定・再接続判定に利用する接続状態取得用の参照を定義
+  // 接続状態取得用の参照
   connectedRef = ref(db, ".info/connected");
 
-  // ⑥ 将来用コメント: 今後AuthenticationやStorageを利用する場合はここで初期化する
+  // Authentication初期化
+  auth = getAuth(app);
+
+  console.log("Firebase initialization successful");
 
 } catch (error) {
-  // ⑤ 初期化失敗時のエラーログ
-  console.error("Firebase initialization failed", error);
+  console.error("Firebase initialization failed:", error);
+  throw error;
 }
+
+// 匿名ログイン処理
+async function initializeAuth() {
+  try {
+    // Firebaseの初期認証状態が確定するまで待つ
+    const existingUser = await new Promise((resolve) => {
+      const unsubscribe = onAuthStateChanged(
+        auth,
+        (user) => {
+          unsubscribe();
+          resolve(user);
+        },
+        (error) => {
+          unsubscribe();
+          reject(error);
+        }
+      );
+    });
+
+    // すでにログイン済みなら、そのユーザーを利用
+    if (existingUser) {
+      console.log("既存のログインを確認:", existingUser.uid);
+      return existingUser;
+    }
+
+    // 未ログインなら匿名ログイン
+    const result = await signInAnonymously(auth);
+
+    console.log("匿名ログイン成功！");
+    console.log("UID:", result.user.uid);
+
+    return result.user;
+
+  } catch (error) {
+    console.error("匿名ログイン失敗:", error);
+    throw error;
+  }
+}
+
+// 認証完了を待つPromise
+export const authReady = initializeAuth();
+
+// 認証済みユーザー
+export const currentUser = await authReady;
+
+console.log("Firebase authentication ready");
+console.log("Current UID:", currentUser.uid);
