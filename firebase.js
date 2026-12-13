@@ -65,7 +65,7 @@ try {
 async function initializeAuth() {
   try {
     // Firebaseの初期認証状態が確定するまで待つ
-    const existingUser = await new Promise((resolve) => {
+    const existingUser = await new Promise((resolve, reject) => {
       const unsubscribe = onAuthStateChanged(
         auth,
         (user) => {
