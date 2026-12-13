@@ -1,14 +1,28 @@
-import { db } from "./firebase.js";
-import { ref, set, update, push, onChildAdded, onValue, remove, onDisconnect, off } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
 
-export let myId = "user_" + Math.random().toString(36).substring(2, 9);
+import { db, currentUser } from "./firebase.js";
+
+import {
+  ref,
+  set,
+  update,
+  push,
+  onChildAdded,
+  onValue,
+  remove,
+  onDisconnect,
+  off
+} from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+// Firebase AuthenticationのUIDを参加者IDとして使用
+export const myId = currentUser.uid;
+
 export let roomParticipants = {};
 
-const roomId = "default_room"; 
+const roomId = "default_room";
 const participantsRef = ref(db, `rooms/${roomId}/participants`);
 const signalingRef = ref(db, `rooms/${roomId}/signaling/${myId}`);
-const chatRef = ref(db, `rooms/${roomId}/messages`); 
-const pdfRef = ref(db, `rooms/${roomId}/pdfData`); 
+const chatRef = ref(db, `rooms/${roomId}/messages`);
+const pdfRef = ref(db, `rooms/${roomId}/pdfData`);
 const timersRef = ref(db, `rooms/${roomId}/timers`);
 const youtubeRef = ref(db, `rooms/${roomId}/youtube`);
 
